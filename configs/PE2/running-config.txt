@@ -1,0 +1,204 @@
+Current configuration : 5322 bytes
+!
+! Last configuration change at 20:41:32 UTC Mon Apr 27 2026
+!
+version 15.9
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname PE2
+!
+boot-start-marker
+boot-end-marker
+!
+!
+!
+no aaa new-model
+!
+!
+!
+mmi polling-interval 60
+no mmi auto-configure
+no mmi pvc
+mmi snmp-timeout 180
+!
+!
+!
+!
+!
+no ip icmp rate-limit unreachable
+!
+!
+!
+ip vrf VRF-A
+ rd 65000:1
+ route-target export 65000:1
+ route-target import 65000:1
+!
+ip vrf VRF-B
+ rd 65000:2
+ route-target export 65000:2
+ route-target import 65000:2
+!
+!
+!
+!
+no ip domain lookup
+ip cef
+no ipv6 cef
+!
+multilink bundle-name authenticated
+mpls label protocol ldp
+!
+!
+username admin privilege 15 password 0 cisco123
+!
+redundancy
+!
+no cdp log mismatch duplex
+!
+ip tcp synwait-time 5
+!
+class-map match-any DATA
+ match dscp af21 
+class-map match-any VIDEO
+ match dscp af41 
+class-map match-any VOICE
+ match dscp ef 
+!
+policy-map WAN-EDGE-OUT
+ class VOICE
+  priority percent 20
+ class VIDEO
+  bandwidth percent 30 
+ class DATA
+  bandwidth percent 30 
+  random-detect dscp-based
+ class class-default
+  fair-queue
+policy-map WAN-EDGE-IN
+ class VOICE
+  set dscp ef
+ class VIDEO
+  set dscp af41
+ class DATA
+  set dscp af21
+ class class-default
+  set dscp default
+!
+!
+!
+!
+!
+interface Loopback0
+ ip address 4.4.4.4 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description MGMT
+ ip address 192.168.66.104 255.255.255.0
+ duplex auto
+ speed auto
+ media-type rj45
+!
+interface GigabitEthernet0/1
+ description PE2-to-P1
+ ip address 10.0.14.2 255.255.255.252
+ duplex auto
+ speed auto
+ media-type rj45
+ mpls ip
+!
+interface GigabitEthernet0/2
+ description PE2-to-P2
+ ip address 10.0.24.2 255.255.255.252
+ duplex auto
+ speed auto
+ media-type rj45
+ mpls ip
+!
+interface GigabitEthernet0/3
+ description PE2-to-CE-A
+ ip vrf forwarding VRF-A
+ ip address 10.1.2.1 255.255.255.252
+ duplex auto
+ speed auto
+ media-type rj45
+ service-policy input WAN-EDGE-IN
+ service-policy output WAN-EDGE-OUT
+!
+interface GigabitEthernet0/4
+ description PE2-to-CE-B
+ ip vrf forwarding VRF-B
+ ip address 10.2.2.1 255.255.255.252
+ duplex auto
+ speed auto
+ media-type rj45
+ service-policy input WAN-EDGE-IN
+ service-policy output WAN-EDGE-OUT
+!
+router ospf 1
+ router-id 4.4.4.4
+ passive-interface GigabitEthernet0/0
+ network 4.4.4.4 0.0.0.0 area 0
+ network 10.0.14.0 0.0.0.3 area 0
+ network 10.0.24.0 0.0.0.3 area 0
+!
+router bgp 65000
+ bgp router-id 4.4.4.4
+ bgp log-neighbor-changes
+ no bgp default ipv4-unicast
+ neighbor 3.3.3.3 remote-as 65000
+ neighbor 3.3.3.3 update-source Loopback0
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family vpnv4
+  neighbor 3.3.3.3 activate
+  neighbor 3.3.3.3 send-community extended
+ exit-address-family
+ !
+ address-family ipv4 vrf VRF-A
+  redistribute connected
+  neighbor 10.1.2.2 remote-as 65001
+  neighbor 10.1.2.2 activate
+  neighbor 10.1.2.2 as-override
+ exit-address-family
+ !
+ address-family ipv4 vrf VRF-B
+  redistribute connected
+  neighbor 10.2.2.2 remote-as 65002
+  neighbor 10.2.2.2 activate
+  neighbor 10.2.2.2 as-override
+ exit-address-family
+!
+ip forward-protocol nd
+!
+!
+no ip http server
+ip route 0.0.0.0 0.0.0.0 192.168.66.1
+!
+ipv6 ioam timestamp
+!
+!
+mpls ldp router-id Loopback0 force
+!
+control-plane
+!
+line con 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+line aux 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+line vty 0 4
+ password cisco123
+ login local
+ transport input telnet
+!
+no scheduler allocate
+!
+end

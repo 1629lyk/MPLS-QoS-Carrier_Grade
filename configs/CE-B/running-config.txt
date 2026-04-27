@@ -1,0 +1,150 @@
+Current configuration : 2237 bytes
+!
+! Last configuration change at 20:43:19 UTC Mon Apr 27 2026
+!
+version 15.0
+service timestamps debug datetime msec
+service timestamps log datetime msec
+no service password-encryption
+!
+hostname CE-B
+!
+boot-start-marker
+boot-end-marker
+!
+!
+!
+username admin privilege 15 password 0 cisco123
+no aaa new-model
+no ip icmp rate-limit unreachable
+!
+ip cef
+no ip domain-lookup
+!
+no ipv6 cef
+!
+!
+!
+!
+ip tcp synwait-time 5
+! 
+!
+!
+!
+!
+!
+interface Loopback0
+ ip address 10.20.1.1 255.255.255.255
+!
+interface Ethernet0/0
+ description MGMT
+ ip address 192.168.66.106 255.255.255.0
+!
+interface Ethernet0/1
+ description CE-B-to-PE1
+ ip address 10.2.1.2 255.255.255.252
+!
+interface Ethernet0/2
+ description CE-B-to-PE2
+ ip address 10.2.2.2 255.255.255.252
+!
+interface Ethernet0/3
+ description CE-B-to-Host-B
+ ip address 192.168.20.1 255.255.255.0
+!
+interface Ethernet1/0
+ no ip address
+ shutdown
+!
+interface Ethernet1/1
+ no ip address
+ shutdown
+!
+interface Ethernet1/2
+ no ip address
+ shutdown
+!
+interface Ethernet1/3
+ no ip address
+ shutdown
+!
+interface Serial2/0
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial2/1
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial2/2
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial2/3
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial3/0
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial3/1
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial3/2
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+interface Serial3/3
+ no ip address
+ shutdown
+ serial restart-delay 0
+!
+router bgp 65002
+ bgp router-id 10.20.1.1
+ bgp log-neighbor-changes
+ network 10.20.1.1 mask 255.255.255.255
+ network 192.168.20.0
+ neighbor 10.2.1.1 remote-as 65000
+ neighbor 10.2.1.1 description PE1-VRF-B
+ neighbor 10.2.2.1 remote-as 65000
+ neighbor 10.2.2.1 description PE2-VRF-B
+!
+ip forward-protocol nd
+!
+no ip http server
+no ip http secure-server
+ip route 0.0.0.0 0.0.0.0 192.168.66.1
+!
+!
+!
+!
+!
+!
+!
+!
+control-plane
+!
+!
+line con 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+line aux 0
+ exec-timeout 0 0
+ privilege level 15
+ logging synchronous
+line vty 0 4
+ password cisco123
+ login local
+ transport input telnet
+!
+end
